@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Event Ticket Purchase</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #00c79c;
+            --primary-hover: #009e7c;
+            --paypal-color: #003087;
+            --text-color: #333;
+            --text-light: #555;
+            --divider-color: #ddd;
+            --background: #f5f7fa;
+            --white: #ffffff;
+            --shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            --border-radius: 12px;
+        }
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: var(--background);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            background: var(--white);
+            padding: 2.5rem;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            text-align: center;
+            max-width: 400px;
+            width: 100%;
+        }
+        
+        h1 { margin-bottom: 0.5rem; font-size: 1.5rem; font-weight: 600; }
+        .description { color: var(--text-light); font-size: 0.95rem; margin-bottom: 1.5rem; }
+        .price { font-size: 2.2rem; font-weight: 600; color: var(--primary-color); margin-bottom: 2rem; }
+        
+        .pay-button {
+            padding: 0.8rem;
+            font-size: 1rem;
+            font-weight: 500;
+            background-color: var(--primary-color);
+            border: none;
+            border-radius: 8px;
+            color: var(--white);
+            cursor: pointer;
+            width: 100%;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: 0.3s;
+        }
+        
+        .pay-button:hover { background-color: var(--primary-hover); }
+        
+        .divider { color: var(--text-light); font-size: 0.85rem; margin: 1.5rem 0; position: relative; }
+        .divider::before, .divider::after {
+            content: ""; position: absolute; top: 50%; width: 30%; height: 1px; background: var(--divider-color);
+        }
+        .divider::before { left: 0; }
+        .divider::after { right: 0; }
+        
+        #paypal-button-container { 
+            width: 100%; 
+            margin-top: 1rem; 
+            min-height: 150px; 
+        }
+
+        .toast {
+            visibility: hidden;
+            min-width: 250px;
+            background-color: #333;
+            color: #fff;
+            text-align: center;
+            border-radius: 8px;
+            padding: 16px;
+            position: fixed;
+            z-index: 1000;
+            left: 50%;
+            bottom: 30px;
+            transform: translateX(-50%);
+            opacity: 0;
+            transition: 0.3s;
+        }
+        .toast.show { visibility: visible; opacity: 1; }
+
+        .fallback-btn {
+            background-color: #ffc439;
+            color: #111;
+            padding: 12px;
+            border-radius: 4px;
+            font-weight: bold;
+            text-decoration: none;
+            display: inline-block;
+            width: 100%;
+            border: none;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Event Ticket</h1>
+        <p class="description">Secure checkout for your event.</p>
+        <div class="price">KES 10</div>
+        
+        <button id="payButton" class="pay-button">
+            <i class="fas fa-credit-card"></i> Lipa na Mpesa
+        </button>
+
+        <div class="divider">or pay with PayPal</div>
+        
+        <div id="paypal-button-container"></div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script src="https://js.paystack.co/v1/inline.js"></script>
+    
+    <script>
+        const PAYPAL_CLIENT_ID = "Adf3cBeBUTsxn_aEtUXIjPMU-vsLO64JocCROJJiJxQ0HR4-iCPcrFO0S7geFkKZCJf-XTgsH2TdSCD8";
+        const TICKET_PRICE_USD = "0.10"; 
+
+        function showMessage(msg) {
+            const toast = document.getElementById("toast");
+            toast.textContent = msg;
+            toast.classList.add("show");
+            setTimeout(() => { toast.classList.remove("show"); }, 5000);
+        }
+
+        // --- Paystack Integration ---
+        document.getElementById('payButton').addEventListener('click', function() {
+            const handler = PaystackPop.setup({
+                key: 'pk_live_639ef627c0703f04f9e1ced898b982ab104b9489', 
+                email: 'customer@example.com', 
+                amount: 1000, 
+                currency: 'KES',
+                callback: (res) => showMessage(`Success! Ref: ${res.reference}`),
+                onClose: () => showMessage('Payment window closed.')
+            });
+            handler.openIframe();
+        });
+
+        // --- PayPal Logic ---
+        function loadPayPalSDK() {
+            // Check if we are in a restricted environment (no host or data protocol)
+            const isRestricted = !window.location.host || window.location.protocol === 'data:' || window.location.host === "";
+            
+            if (isRestricted) {
+                console.warn("PayPal SDK blocked: Running in a restricted sandbox/preview environment.");
+                const container = document.getElementById('paypal-button-container');
+                container.innerHTML = `
+                    <button class="fallback-btn" onclick="alert('PayPal Live requires a real web domain. This preview is sandboxed.')">
+                        <i class="fab fa-paypal"></i> PayPal (Preview Mode)
+                    </button>
+                    <p style="font-size: 0.7rem; color: #999; margin-top: 10px;">Buttons will appear automatically on your live website.</p>
+                `;
+                return;
+            }
+
+            const script = document.createElement('script');
+            script.src = `https://www.paypal.com/sdk/js?client-id=${PAYPAL_CLIENT_ID}&currency=USD&disable-funding=credit,card`;
+            script.async = true;
+            
+            script.onload = function() {
+                if (window.paypal) {
+                    paypal.Buttons({
+                        style: { layout: 'vertical', color: 'gold', shape: 'rect', label: 'paypal' },
+                        createOrder: (data, actions) => {
+                            return actions.order.create({
+                                purchase_units: [{
+                                    description: "Event Ticket",
+                                    amount: { currency_code: "USD", value: TICKET_PRICE_USD }
+                                }]
+                            });
+                        },
+                        onApprove: (data, actions) => {
+                            return actions.order.capture().then(details => {
+                                showMessage(`Success! Thank you, ${details.payer.name.given_name}`);
+                            });
+                        },
+                        onCancel: () => showMessage("Transaction cancelled."),
+                        onError: (err) => {
+                            console.error("PayPal rendering error:", err);
+                            showMessage("Checkout error. Ensure you are on a live domain.");
+                        }
+                    }).render('#paypal-button-container');
+                }
+            };
+
+            script.onerror = () => {
+                console.error("PayPal Script failed to load.");
+                document.getElementById('paypal-button-container').innerHTML = "<p>Payment SDK failed to load.</p>";
+            };
+
+            document.head.appendChild(script);
+        }
+
+        // Initialize
+        loadPayPalSDK();
+    </script>
+</body>
+  </html>￼Enter
